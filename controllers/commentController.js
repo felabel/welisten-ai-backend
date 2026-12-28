@@ -22,8 +22,8 @@ export const addComment = async (req, res) => {
 export const getCommentsByFeedbackId = async (req, res) => {
   const { feedbackId } = req.params;
   const comments = await Comment.find({ feedback: feedbackId })
-    .populate("user", "username email")
-    .populate("replies.user", "username email")
+    .populate("user", "username")
+    .populate("replies.user", "username")
     .sort({ createdAt: -1 });
 
   res.json(comments);

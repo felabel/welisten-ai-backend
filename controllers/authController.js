@@ -39,7 +39,8 @@ export async function signup(req, res) {
 export async function login(req, res) {
   const { email, password } = req.body;
 
-  const user = await User.findOne({ email });
+  // password is hidden by default on the model, so ask for it explicitly
+  const user = await User.findOne({ email }).select("+password");
   if (!user) {
     return res.status(400).json({ message: "Invalid credentials" });
   }
