@@ -15,13 +15,6 @@ export async function createFeedback(req, res) {
       return res.status(400).json({ message: "Title and detail are required" });
     }
 
-    const feedback = await Feedback.create({
-      title,
-      detail,
-      category,
-      user: req.user._id,
-    });
-
     // ✅ Split title+detail into keywords
     const keywords = `${title} ${detail}`
       .split(/\s+/)
@@ -36,7 +29,6 @@ export async function createFeedback(req, res) {
     }));
 
     const similarFeedbackIds = await Feedback.find({
-      _id: { $ne: feedback._id },
       $or: keywordRegex.map((k) => k.$or).flat(), // flatten all ORs
     }).distinct("_id");
 
@@ -58,6 +50,7 @@ export async function createFeedback(req, res) {
     // Only take top 3 most similar
     const topSimilar = ranked.slice(0, 3).map((r) => r.f);
 
+    let similarTo = [];
     if (topSimilar.length > 0) {
       const prompt = `
 You are checking if a new user feedback is a duplicate of existing ones.
@@ -77,25 +70,35 @@ Rules:
 { "duplicate": true/false, "similarTo": ["id1","id2"] }
 `;
 
-      const aiResponse = await openai.chat.completions.create({
-        model: "gpt-3.5-turbo",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-        temperature: 0,
-      });
-
-      const aiResult = JSON.parse(aiResponse.choices[0].message.content);
-      feedback.duplicate = aiResult.duplicate;
-      feedback.similarTo = aiResult.similarTo || [];
-      if (aiResult.duplicate) {
-        return res.status(409).json({
-          message: "Similar feedback exists. Upvote instead.",
-          similarTo: aiResult.similarTo,
+      try {
+        const aiResponse = await openai.chat.completions.create({
+          model: "gpt-3.5-turbo",
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0,
         });
+        const aiResult = JSON.parse(aiResponse.choices[0].message.content);
+        similarTo = aiResult.similarTo || [];
+        if (aiResult.duplicate) {
+          return res.status(409).json({
+            message: "Similar feedback exists. Upvote instead.",
+            similarTo,
+          });
+        }
+      } catch (error) {
+        // If the AI check is down, keep the feedback rather than lose it
+        console.error("Duplicate check failed:", error.message);
       }
-
-      await feedback.save();
     }
+
+    // Save only once we know it isn't a duplicate
+    const feedback = await Feedback.create({
+      title,
+      detail,
+      category,
+      similarTo,
+      user: req.user._id,
+    });
 
     res.status(201).json(feedback);
   } catch (error) {
