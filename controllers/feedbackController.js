@@ -178,6 +178,8 @@ export async function getFeedbacks(req, res) {
       {
         $project: {
           "user.password": 0,
+          "user.email": 0,
+          "user.role": 0,
           commentsData: 0,
         },
       },
@@ -207,7 +209,7 @@ export async function getFeedbacks(req, res) {
 export async function getFeedbackById(req, res) {
   const { id } = req.params;
 
-  const feedback = await Feedback.findById(id).populate("user");
+  const feedback = await Feedback.findById(id).populate("user", "username");
 
   if (!feedback) {
     return res.status(404).json({ message: "Feedback not found" });

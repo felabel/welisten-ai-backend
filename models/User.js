@@ -19,6 +19,7 @@ const userSchema = new Schema(
       type: String,
       required: true,
       minlength: 6,
+      select: false, // never returned unless a query asks for it
     },
     role: {
       type: String,
