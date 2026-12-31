@@ -1,5 +1,6 @@
 import OPENAI from "openai";
 import Feedback from "../models/Feedback.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import {
   getFeedbackCategories,
   getFeedbackStatus,
@@ -23,8 +24,8 @@ export async function createFeedback(req, res) {
     // ✅ Build regex OR conditions for each keyword
     const keywordRegex = keywords.map((word) => ({
       $or: [
-        { title: { $regex: word, $options: "i" } },
-        { detail: { $regex: word, $options: "i" } },
+        { title: { $regex: escapeRegex(word), $options: "i" } },
+        { detail: { $regex: escapeRegex(word), $options: "i" } },
       ],
     }));
 
@@ -135,7 +136,7 @@ export async function getFeedbacks(req, res) {
 
     // serarch filter
     if (search && search.trim() !== "") {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(escapeRegex(search), "i");
       filter.$or = [{ title: regex }, { detail: regex }, { category: regex }];
     }
 
