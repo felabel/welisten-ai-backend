@@ -185,6 +185,7 @@ export async function getFeedbacks(req, res) {
           "user.email": 0,
           "user.role": 0,
           commentsData: 0,
+          upvotedBy: 0,
         },
       },
     ];
@@ -259,12 +260,18 @@ export async function updateFeedback(req, res) {
 export const upvoteFeedback = async (req, res) => {
   const { feedbackId } = req.params;
   try {
-    const feedback = await Feedback.findByIdAndUpdate(
-      feedbackId,
-      { $inc: { upvotes: 1 } },
+    // Matches only if this user hasn't voted, so two quick clicks can't both count
+    const feedback = await Feedback.findOneAndUpdate(
+      { _id: feedbackId, upvotedBy: { $ne: req.user._id } },
+      { $inc: { upvotes: 1 }, $addToSet: { upvotedBy: req.user._id } },
       { new: true }
     );
     if (!feedback) {
+      if (await Feedback.exists({ _id: feedbackId })) {
+        return res
+          .status(409)
+          .json({ message: "You've already upvoted this" });
+      }
       return res.status(404).json({ message: "Feedback not found" });
     }
     res.status(200).json({
