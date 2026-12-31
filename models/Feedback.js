@@ -25,6 +25,11 @@ const feedbackSchema = new Schema(
       type: Number,
       default: 0,
     },
+    // who has voted, so each person counts once; hidden from responses
+    upvotedBy: {
+      type: [{ type: Schema.Types.ObjectId, ref: "User" }],
+      select: false,
+    },
     user: {
       type: Schema.Types.ObjectId,
       ref: "User",
