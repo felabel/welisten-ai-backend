@@ -223,15 +223,31 @@ export async function updateFeedback(req, res) {
   const { id } = req.params;
   const { title, detail, category, status } = req.body;
 
-  const feedback = await Feedback.findByIdAndUpdate(
-    id,
-    { title, detail, category, status },
-    { new: true }
-  );
+  const feedback = await Feedback.findById(id);
 
   if (!feedback) {
     return res.status(404).json({ message: "Feedback not found" });
   }
+
+  const isAdmin = req.user.role === "admin";
+  if (!isAdmin && !feedback.user.equals(req.user._id)) {
+    return res
+      .status(403)
+      .json({ message: "You can only edit your own feedback" });
+  }
+  if (!isAdmin && status !== undefined && status !== feedback.status) {
+    return res.status(403).json({ message: "Only admins can change status" });
+  }
+
+  for (const [field, value] of Object.entries({
+    title,
+    detail,
+    category,
+    status,
+  })) {
+    if (value !== undefined) feedback[field] = value;
+  }
+  await feedback.save();
 
   res.status(200).json(feedback);
 }

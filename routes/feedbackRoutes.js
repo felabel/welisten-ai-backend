@@ -1,7 +1,7 @@
 import { Router } from "express";
 const router = Router();
 
-import protect from "../middleware/authMiddleware.js";
+import protect, { adminOnly } from "../middleware/authMiddleware.js";
 import {
   createFeedback,
   getFeedbacks,
@@ -23,9 +23,9 @@ router.get("/:id", getFeedbackById);
 // 🔐 Private: Create new feedback
 router.post("/", protect, createFeedback);
 
-// 🔐 Private: Update feedback
+// 🔐 Private: Update feedback (author or admin), change status (admin only)
 router.put("/:id", protect, updateFeedback);
 router.post("/:feedbackId/upvote", protect, upvoteFeedback);
-router.patch("/:id/status", protect, updateFeedbackStatus);
+router.patch("/:id/status", protect, adminOnly, updateFeedbackStatus);
 
 export default router;
